@@ -1,0 +1,7 @@
+/bin/
+/dist/
+*.opus
+*.flac
+*.wav
+CLAUDE.local.md
+.claude/settings.local.json

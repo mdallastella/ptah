@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev libsndfile1-dev
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: make build
+      - run: make test
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
