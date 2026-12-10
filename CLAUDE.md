@@ -10,7 +10,9 @@ Status: greenfield. The design below is decided; the Makefile, CI workflow and p
 
 - `make build` / `make test` / `make lint` (golangci-lint) / `make test-integration`
 - Build requires `CGO_ENABLED=1` and dev headers for `libpipewire-0.3` and `libsndfile` (CI: `libpipewire-0.3-dev libsndfile1-dev`).
-- Integration tests use `//go:build integration`, need a running PipeWire, and create temporary null sink/source nodes. They run locally only, never in CI.
+- Use the make targets: PipeWire ≥ 1.x adds `-fno-strict-overflow` to its pkg-config cflags, which cgo rejects unless `CGO_CFLAGS_ALLOW=-fno-strict-overflow` is set (the Makefile and CI set it). Plain `go test ./...` fails with "invalid flag in pkg-config --cflags" without it. Never drop the flag: PipeWire's inline headers rely on wrapping overflow.
+- C code in `internal/pw` and `internal/sndfile` must also compile against the CI runner's libpipewire 0.3.48 and libsndfile 1.0.31; check new symbols exist there.
+- Integration tests use `//go:build integration`, need a running PipeWire, and create temporary null-sink nodes they pin to by name (`pw.Config.Sink/Source`), so they never change the user's default devices. They run locally only, never in CI. Use mono null *sinks* as stand-in microphones: WirePlumber won't route `pw-cat` playback into a source node.
 - Unit tests must not need PipeWire: test pure-Go packages with fakes of the `internal/pw` / `internal/sndfile` interfaces.
 
 ## Architecture invariants

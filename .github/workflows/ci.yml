@@ -10,6 +10,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-22.04
+    env:
+      CGO_CFLAGS_ALLOW: -fno-strict-overflow # see Makefile
     steps:
       - uses: actions/checkout@v5
       - name: Install system libraries

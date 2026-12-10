@@ -4,6 +4,9 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 
 # libpipewire and libsndfile are reached through cgo.
 export CGO_ENABLED := 1
+# PipeWire >= 1.x puts -fno-strict-overflow in its pkg-config cflags; its
+# inline headers rely on it, but it is not on cgo's flag allowlist.
+export CGO_CFLAGS_ALLOW := -fno-strict-overflow
 
 .PHONY: build test test-integration lint fmt clean
 
