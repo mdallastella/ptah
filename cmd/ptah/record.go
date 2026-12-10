@@ -51,7 +51,7 @@ directory. ptah follows default-device changes while recording.`,
 	f.Float64Var(&o.micGain, "mic-gain", 0, "microphone gain in dB")
 	f.Float64Var(&o.systemGain, "system-gain", 0, "system output gain in dB")
 	f.DurationVar(&o.duration, "duration", 0, "stop automatically after this long, e.g. 1h30m")
-	f.BoolVarP(&o.quiet, "quiet", "q", false, "no live status line")
+	f.BoolVarP(&o.quiet, "quiet", "q", false, "no status output (errors only)")
 	f.BoolVar(&o.force, "force", false, "overwrite OUTPUT if it exists")
 	return cmd
 }
