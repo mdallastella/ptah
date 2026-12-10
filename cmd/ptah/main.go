@@ -24,6 +24,7 @@ func newRootCmd() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: false,
 	}
+	root.AddCommand(newRecordCmd(), newDevicesCmd())
 	root.AddCommand(&cobra.Command{
 		Use:   "version",
 		Short: "Print the ptah version",

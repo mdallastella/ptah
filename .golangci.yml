@@ -7,6 +7,13 @@ linters:
     - misspell
     - revive
     - unconvert
+  settings:
+    errcheck:
+      # Status output to stdout/stderr: nothing useful to do if it fails.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
 
 formatters:
   enable:
