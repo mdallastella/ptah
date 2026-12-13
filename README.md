@@ -107,6 +107,21 @@ isn't connected, which is different from silence. Warnings appear when there's
 no microphone or output device, or when audio was dropped because the system
 was too busy.
 
+### Converting to WebM
+
+Some players and upload forms want `.webm`. [ffmpeg](https://ffmpeg.org/) can
+convert a recording:
+
+```sh
+# Opus: copies the audio as is, so it's fast and loses no quality
+ffmpeg -i call.opus -c:a copy call.webm
+
+# FLAC: WebM can't hold FLAC, so encode it to Opus
+ffmpeg -i call.flac -c:a libopus -b:a 32k call.webm
+```
+
+Raise `-b:a` (e.g. `64k`) for higher quality and a larger file.
+
 ### Checking devices
 
 `ptah devices` shows which devices ptah would record, whether it can connect to
