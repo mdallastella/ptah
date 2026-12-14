@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,7 +87,7 @@ func TestMusicDirHonoursConfigHome(t *testing.T) {
 
 func TestOutputDefault(t *testing.T) {
 	r := newResolver(t, "XDG_MUSIC_DIR=\"$HOME/Musica\"\n")
-	got, err := r.Output("", false)
+	got, err := r.Output("", "", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestOutputArg(t *testing.T) {
 		{"/tmp/x/call.flac", "/tmp/x/call.flac"},
 	}
 	for _, tt := range tests {
-		got, err := r.Output(tt.arg, false)
+		got, err := r.Output(tt.arg, "", false)
 		if err != nil {
 			t.Fatalf("Output(%q): %v", tt.arg, err)
 		}
@@ -127,17 +128,63 @@ func TestOutputExisting(t *testing.T) {
 	if err := os.WriteFile(existing, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Output("call.opus", false); !errors.Is(err, ErrExists) {
+	if _, err := r.Output("call.opus", "", false); !errors.Is(err, ErrExists) {
 		t.Errorf("without force: got %v, want ErrExists", err)
 	}
-	got, err := r.Output("call.opus", true)
+	got, err := r.Output("call.opus", "", true)
 	if err != nil || got != existing {
 		t.Errorf("with force: got %q, %v; want %q, nil", got, err, existing)
 	}
 }
 
-func TestDefaultName(t *testing.T) {
-	if got, want := DefaultName(fixedNow), "ptah-20261209-161805.opus"; got != want {
+func TestOutputDefaultWithSlug(t *testing.T) {
+	r := newResolver(t, "")
+	got, err := r.Output("", "weekly-standup", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(r.Home, "Music", "ptah", "20261209-161805-weekly-standup.opus")
+	if got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestDefaultName(t *testing.T) {
+	for slug, want := range map[string]string{
+		"":               "ptah-20261209-161805.opus",
+		"weekly-standup": "20261209-161805-weekly-standup.opus",
+	} {
+		if got := DefaultName(fixedNow, slug); got != want {
+			t.Errorf("DefaultName(%q) = %q, want %q", slug, got, want)
+		}
+	}
+}
+
+func TestSlugify(t *testing.T) {
+	tests := []struct{ name, in, want string }{
+		{"words", "Weekly Standup", "weekly-standup"},
+		{"punctuation runs", "  Q4: budget -- (final!) ", "q4-budget-final"},
+		{"accents", "Perché no? Über Ñandú", "perche-no-uber-nandu"},
+		{"decomposed accents", "Perche\u0301", "perche"},
+		{"path separators", "../a/b", "a-b"},
+		{"dots and control characters", "v1.2\n\x00x", "v1-2-x"},
+		{"non-Latin", "Йога 会議 ガイド", "йога-会議-ガイド"},
+		{"vowel signs", "हिन्दी", "हिन्दी"},
+		{"invalid UTF-8", "a\xffb", "a-b"},
+		{"empty", "", ""},
+		{"only symbols", " -/!? ", ""},
+		{"only a mark", "\u0301", ""},
+		{"exactly the limit", strings.Repeat("a", 100), strings.Repeat("a", 100)},
+		{"cut between words", strings.Repeat("a", 60) + " " + strings.Repeat("b", 60), strings.Repeat("a", 60)},
+		{"last word just fits", strings.Repeat("a", 100) + " b", strings.Repeat("a", 100)},
+		{"cut a long word", strings.Repeat("a", 120), strings.Repeat("a", 100)},
+		{"cut at a rune boundary", strings.Repeat("会", 40), strings.Repeat("会", 33)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Slugify(tt.in); got != tt.want {
+				t.Errorf("Slugify(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }

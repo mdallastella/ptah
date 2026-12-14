@@ -28,8 +28,8 @@ Status: greenfield. The design below is decided; the Makefile, CI workflow and p
 
 ## CLI (cobra)
 
-- `ptah record [OUTPUT] [--bitrate] [--mic-gain] [--system-gain] [--duration] [-q] [--force]`, `ptah devices`, `ptah version`.
-- Default output: `$XDG_MUSIC_DIR/ptah/ptah-YYYYMMDD-HHMMSS.opus` — read `XDG_MUSIC_DIR` from `~/.config/user-dirs.dirs`, fall back to `~/Music`; create the directory on first use. A relative OUTPUT resolves against the current directory, not the music dir.
+- `ptah record [OUTPUT] [--description] [--bitrate] [--mic-gain] [--system-gain] [--duration] [-q] [--force]`, `ptah devices`, `ptah version`.
+- Default output: `$XDG_MUSIC_DIR/ptah/ptah-YYYYMMDD-HHMMSS.opus`, or `YYYYMMDD-HHMMSS-<slug>.opus` with `--description` (an error together with OUTPUT) — read `XDG_MUSIC_DIR` from `~/.config/user-dirs.dirs`, fall back to `~/Music`; create the directory on first use. A relative OUTPUT resolves against the current directory, not the music dir.
 - Refuse to overwrite an existing file without `--force`. A live level meter for both sources goes to stderr (suppressed by `-q`).
 
 ## CI & conventions

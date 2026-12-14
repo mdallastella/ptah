@@ -14,6 +14,10 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // ErrExists is returned by Output when the target file already exists and
@@ -23,6 +27,9 @@ var ErrExists = errors.New("output file already exists (use --force to overwrite
 // DefaultExt is the extension of the default output file, which selects the
 // default format.
 const DefaultExt = ".opus"
+
+// maxSlugBytes keeps default file names well under the usual 255-byte limit.
+const maxSlugBytes = 100
 
 // Resolver holds the environment that output resolution depends on, so tests
 // can supply their own. Use FromOS for the real one.
@@ -120,11 +127,11 @@ func (r Resolver) readUserDirs() (string, error) {
 
 // Output returns the absolute path to record to.
 //
-// An empty arg selects <music dir>/ptah/ptah-YYYYMMDD-HHMMSS.opus (local
-// time) and creates that directory. Otherwise a relative arg resolves
+// An empty arg selects DefaultName(now, slug) in <music dir>/ptah and creates
+// that directory. Otherwise slug is ignored and a relative arg resolves
 // against Cwd. Unless force is set, an existing file yields ErrExists. This
 // check is advisory: the encoder must still open the file exclusively.
-func (r Resolver) Output(arg string, force bool) (string, error) {
+func (r Resolver) Output(arg, slug string, force bool) (string, error) {
 	var path string
 	if arg == "" {
 		music, err := r.MusicDir()
@@ -135,7 +142,7 @@ func (r Resolver) Output(arg string, force bool) (string, error) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "", fmt.Errorf("paths: %w", err)
 		}
-		path = filepath.Join(dir, DefaultName(r.Now()))
+		path = filepath.Join(dir, DefaultName(r.Now(), slug))
 	} else {
 		path = arg
 		if !filepath.IsAbs(path) {
@@ -156,7 +163,59 @@ func (r Resolver) Output(arg string, force bool) (string, error) {
 	return path, nil
 }
 
-// DefaultName is the file name used when no OUTPUT is given.
-func DefaultName(t time.Time) string {
-	return "ptah-" + t.Format("20060102-150405") + DefaultExt
+// DefaultName is the file name used when no OUTPUT is given:
+// ptah-YYYYMMDD-HHMMSS.opus, or YYYYMMDD-HHMMSS-<slug>.opus if slug is not
+// empty. slug must come from Slugify.
+func DefaultName(t time.Time, slug string) string {
+	stamp := t.Format("20060102-150405")
+	if slug == "" {
+		return "ptah-" + stamp + DefaultExt
+	}
+	return stamp + "-" + slug + DefaultExt
+}
+
+// Slugify turns a free-form description into a file name component: lower
+// case, accents removed from Latin letters, and every run of characters other
+// than letters and digits replaced by one hyphen. Other scripts are kept as
+// they are. The result is at most maxSlugBytes long, and empty if s has no
+// letters or digits.
+func Slugify(s string) string {
+	var b strings.Builder
+	var base rune    // letter or digit that a following mark belongs to
+	pending := false // a separator is due before the next letter or digit
+	for _, r := range norm.NFKD.String(s) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			if pending && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			pending = false
+			base = r
+			b.WriteRune(r)
+		case unicode.IsMark(r):
+			if base != 0 && !unicode.Is(unicode.Latin, base) {
+				b.WriteRune(r)
+			}
+		default:
+			pending = true
+			base = 0
+		}
+	}
+	return truncateSlug(strings.ToLower(norm.NFC.String(b.String())))
+}
+
+// truncateSlug cuts slug to maxSlugBytes, between words if possible.
+func truncateSlug(slug string) string {
+	if len(slug) <= maxSlugBytes {
+		return slug
+	}
+	// Looking one byte further finds a hyphen right after a word that fits.
+	if i := strings.LastIndexByte(slug[:maxSlugBytes+1], '-'); i > 0 {
+		return slug[:i]
+	}
+	end := maxSlugBytes
+	for !utf8.RuneStart(slug[end]) {
+		end--
+	}
+	return slug[:end]
 }

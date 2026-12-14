@@ -94,12 +94,15 @@ func TestRecordRejectsBadInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string][]string{
-		"unsupported extension": {"record", "out.mp3"},
-		"bad bitrate":           {"record", "out.opus", "--bitrate", "1k"},
-		"bitrate on lossless":   {"record", "out.flac", "--bitrate", "64k"},
-		"negative duration":     {"record", "out.opus", "--duration", "-1s"},
-		"existing file":         {"record", "taken.opus"},
-		"two outputs":           {"record", "a.opus", "b.opus"},
+		"unsupported extension":    {"record", "out.mp3"},
+		"bad bitrate":              {"record", "out.opus", "--bitrate", "1k"},
+		"bitrate on lossless":      {"record", "out.flac", "--bitrate", "64k"},
+		"negative duration":        {"record", "out.opus", "--duration", "-1s"},
+		"existing file":            {"record", "taken.opus"},
+		"description and output":   {"record", "out.opus", "--description", "standup"},
+		"symbols-only description": {"record", "--description", "?!"},
+		"empty description":        {"record", "--description", ""},
+		"two outputs":              {"record", "a.opus", "b.opus"},
 	}
 	for name, args := range cases {
 		t.Run(name, func(t *testing.T) {

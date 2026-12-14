@@ -62,6 +62,8 @@ make build          # produces bin/ptah
 
 ```sh
 ptah record                        # ~/Music/ptah/ptah-20261210-093000.opus
+ptah record --description "Weekly Standup"
+                                   # ~/Music/ptah/20261210-093000-weekly-standup.opus
 ptah record call.opus              # ./call.opus
 ptah record call.flac              # lossless, 16-bit
 ptah record call.opus --bitrate 64k
@@ -81,12 +83,16 @@ playable, though it may lose its last second.
 - **Without OUTPUT**, ptah writes to the `ptah` folder inside your music
   directory (`$XDG_MUSIC_DIR`, usually `~/Music`) and creates the folder if
   needed. A relative OUTPUT is relative to the current directory.
+- **`--description`** puts a short description in that automatic file name, in
+  lower case with hyphens: `20261210-093000-weekly-standup.opus`. It can't be
+  combined with OUTPUT.
 - **An existing file is never overwritten** unless you pass `--force`.
 
 ### Flags for `ptah record`
 
 | Flag | Default | Meaning |
 |------|---------|---------|
+| `--description` | none | Describe the recording in its automatic file name |
 | `--bitrate` | `32k` | Opus bitrate, `6k` to `256k`. Opus only. |
 | `--mic-gain` | `0` | Microphone gain in dB |
 | `--system-gain` | `0` | Gain for what you hear, in dB |

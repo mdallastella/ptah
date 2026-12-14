@@ -21,12 +21,13 @@ import (
 )
 
 type recordOpts struct {
-	bitrate    string
-	micGain    float64
-	systemGain float64
-	duration   time.Duration
-	quiet      bool
-	force      bool
+	description string
+	bitrate     string
+	micGain     float64
+	systemGain  float64
+	duration    time.Duration
+	quiet       bool
+	force       bool
 }
 
 func newRecordCmd() *cobra.Command {
@@ -39,7 +40,8 @@ microphone, mixed to mono, until Ctrl-C or --duration.
 
 OUTPUT's extension picks the format: .opus (default), .flac or .wav.
 Without OUTPUT, the file goes to $XDG_MUSIC_DIR/ptah/ (usually ~/Music/ptah/)
-as ptah-YYYYMMDD-HHMMSS.opus. A relative OUTPUT is relative to the current
+as ptah-YYYYMMDD-HHMMSS.opus, or YYYYMMDD-HHMMSS-<description>.opus with
+--description. A relative OUTPUT is relative to the current
 directory. ptah follows default-device changes while recording.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -47,6 +49,7 @@ directory. ptah follows default-device changes while recording.`,
 		},
 	}
 	f := cmd.Flags()
+	f.StringVar(&o.description, "description", "", "describe the recording in its automatic file name (not with OUTPUT)")
 	f.StringVar(&o.bitrate, "bitrate", "32k", "Opus bitrate, e.g. 24k or 64000 (6k-256k)")
 	f.Float64Var(&o.micGain, "mic-gain", 0, "microphone gain in dB")
 	f.Float64Var(&o.systemGain, "system-gain", 0, "system output gain in dB")
@@ -67,6 +70,15 @@ func runRecord(cmd *cobra.Command, args []string, o recordOpts) error {
 			return err
 		}
 	}
+	slug := ""
+	if cmd.Flags().Changed("description") {
+		if arg != "" {
+			return fmt.Errorf("--description can't be combined with OUTPUT; it only names automatic files")
+		}
+		if slug = paths.Slugify(o.description); slug == "" {
+			return fmt.Errorf("--description must contain at least one letter or digit")
+		}
+	}
 	bitrate, err := parseBitrate(o.bitrate)
 	if err != nil {
 		return err
@@ -82,7 +94,7 @@ func runRecord(cmd *cobra.Command, args []string, o recordOpts) error {
 	if err != nil {
 		return err
 	}
-	path, err := resolver.Output(arg, o.force)
+	path, err := resolver.Output(arg, slug, o.force)
 	if err != nil {
 		return err
 	}
