@@ -28,7 +28,8 @@ Status: greenfield. The design below is decided; the Makefile, CI workflow and p
 
 ## CLI (cobra)
 
-- `ptah record [OUTPUT] [--description] [--bitrate] [--mic-gain] [--system-gain] [--duration] [-q] [--force]`, `ptah devices`, `ptah version`.
+- `ptah record [OUTPUT] [--description] [--bitrate] [--mic-gain] [--system-gain] [--duration] [-t/--split] [-q] [--force]`, `ptah devices`, `ptah version`.
+- `--split` cuts by audio time (sample count, sample-exact) into `<base>-NNN<ext>` parts, numbered even when there is only one; `--duration` caps the total. Existing `<base>-NNN<ext>` parts are refused up front, or deleted as the last validation step with `--force`. Done by `internal/split`, an `Encoder` wrapper; `recorder` knows nothing about parts.
 - Default output: `$XDG_MUSIC_DIR/ptah/ptah-YYYYMMDD-HHMMSS.opus`, or `YYYYMMDD-HHMMSS-<slug>.opus` with `--description` (an error together with OUTPUT) — read `XDG_MUSIC_DIR` from `~/.config/user-dirs.dirs`, fall back to `~/Music`; create the directory on first use. A relative OUTPUT resolves against the current directory, not the music dir.
 - Refuse to overwrite an existing file without `--force`. A live level meter for both sources goes to stderr (suppressed by `-q`).
 

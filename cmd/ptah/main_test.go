@@ -93,6 +93,10 @@ func TestRecordRejectsBadInput(t *testing.T) {
 	if err := os.WriteFile(existing, []byte("keep"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	oldPart := filepath.Join(dir, "set-002.opus")
+	if err := os.WriteFile(oldPart, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	cases := map[string][]string{
 		"unsupported extension":    {"record", "out.mp3"},
 		"bad bitrate":              {"record", "out.opus", "--bitrate", "1k"},
@@ -103,6 +107,11 @@ func TestRecordRejectsBadInput(t *testing.T) {
 		"symbols-only description": {"record", "--description", "?!"},
 		"empty description":        {"record", "--description", ""},
 		"two outputs":              {"record", "a.opus", "b.opus"},
+		"negative split":           {"record", "out.opus", "-t", "-1m"},
+		"sub-second split":         {"record", "out.opus", "--split", "10ms"},
+		"existing later part":      {"record", "set.opus", "-t", "1m"},
+		// --force must not delete old parts when another flag is invalid.
+		"force with bad flag": {"record", "set.opus", "-t", "1m", "--force", "--bitrate", "1k"},
 	}
 	for name, args := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -119,10 +128,12 @@ func TestRecordRejectsBadInput(t *testing.T) {
 			}
 		})
 	}
-	if b, _ := os.ReadFile(existing); string(b) != "keep" {
-		t.Error("existing file was modified")
+	for _, f := range []string{existing, oldPart} {
+		if b, _ := os.ReadFile(f); string(b) != "keep" {
+			t.Errorf("%s was modified", f)
+		}
 	}
-	for _, name := range []string{"out.mp3", "out.opus", "out.flac", "a.opus"} {
+	for _, name := range []string{"out.mp3", "out.opus", "out.flac", "a.opus", "out-001.opus", "set-001.opus"} {
 		if _, err := os.Stat(name); err == nil {
 			t.Errorf("%s was created", name)
 		}

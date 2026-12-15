@@ -152,15 +152,61 @@ func (r Resolver) Output(arg, slug string, force bool) (string, error) {
 	}
 
 	if !force {
-		_, err := os.Stat(path)
-		switch {
-		case err == nil:
-			return "", fmt.Errorf("%s: %w", path, ErrExists)
-		case !errors.Is(err, fs.ErrNotExist):
-			return "", fmt.Errorf("paths: %w", err)
+		if err := CheckFree(path); err != nil {
+			return "", err
 		}
 	}
 	return path, nil
+}
+
+// CheckFree returns an error wrapping ErrExists if path exists. Like Output's
+// check, it is advisory: the encoder must still open the file exclusively.
+func CheckFree(path string) error {
+	_, err := os.Stat(path)
+	switch {
+	case err == nil:
+		return fmt.Errorf("%s: %w", path, ErrExists)
+	case !errors.Is(err, fs.ErrNotExist):
+		return fmt.Errorf("paths: %w", err)
+	}
+	return nil
+}
+
+// PartPath names part n of a split recording: "call.opus" becomes
+// "call-001.opus". Numbers past 999 simply get wider.
+func PartPath(path string, n int) string {
+	ext := filepath.Ext(path)
+	return fmt.Sprintf("%s-%03d%s", strings.TrimSuffix(path, ext), n, ext)
+}
+
+// Parts lists the existing parts of the split recording named by path: files
+// in its directory named <base>-<3 or more digits><ext>, with exactly the same
+// extension. path itself and other names are never included. The result is
+// sorted by name.
+func Parts(path string) ([]string, error) {
+	dir, file := filepath.Split(path)
+	ext := filepath.Ext(file)
+	prefix := strings.TrimSuffix(file, ext) + "-"
+	entries, err := os.ReadDir(filepath.Clean(dir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("paths: %w", err)
+	}
+	var parts []string
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, ext) {
+			continue
+		}
+		digits := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ext)
+		if len(name) < len(prefix)+len(ext) || len(digits) < 3 || strings.Trim(digits, "0123456789") != "" {
+			continue
+		}
+		parts = append(parts, filepath.Join(dir, name))
+	}
+	return parts, nil
 }
 
 // DefaultName is the file name used when no OUTPUT is given:

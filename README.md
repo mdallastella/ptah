@@ -68,6 +68,7 @@ ptah record call.opus              # ./call.opus
 ptah record call.flac              # lossless, 16-bit
 ptah record call.opus --bitrate 64k
 ptah record --duration 1h30m       # stop by itself
+ptah record call.opus -t 30m       # call-001.opus, call-002.opus, … 30 min each
 ptah record --mic-gain 6           # boost a quiet microphone by 6 dB
 ptah devices                       # what would be recorded
 ```
@@ -87,6 +88,13 @@ playable, though it may lose its last second.
   lower case with hyphens: `20261210-093000-weekly-standup.opus`. It can't be
   combined with OUTPUT.
 - **An existing file is never overwritten** unless you pass `--force`.
+- **`-t`/`--split`** starts a new file every so much audio, e.g. `-t 30m`.
+  Every part gets a number, even if there's only one: `call-001.opus`,
+  `call-002.opus`, … The cuts fall on exact samples, so the parts play back to
+  back without a gap, and each finished part is announced as it closes.
+  `--duration` still limits the whole recording. If parts of that name already
+  exist, ptah refuses to start; with `--force` it deletes all of them first,
+  so the new set isn't mixed with an older recording.
 
 ### Flags for `ptah record`
 
@@ -97,8 +105,9 @@ playable, though it may lose its last second.
 | `--mic-gain` | `0` | Microphone gain in dB |
 | `--system-gain` | `0` | Gain for what you hear, in dB |
 | `--duration` | none | Stop after this long, e.g. `45m`, `1h30m` |
+| `-t`, `--split` | off | Start a new file every so long, e.g. `30m` (at least `1s`) |
 | `-q`, `--quiet` | off | No status output |
-| `--force` | off | Overwrite OUTPUT if it exists |
+| `--force` | off | Overwrite OUTPUT if it exists; with `--split`, delete its old parts |
 
 ### The status line
 
@@ -190,7 +199,8 @@ they clean up after themselves. CI runs only the unit tests.
 | `internal/sndfile` | Opus/FLAC/WAV encoding through libsndfile (cgo) |
 | `internal/mix` | Gain, mono mix and soft limiter |
 | `internal/resample` | Sample-rate conversion to 48 kHz |
-| `internal/paths` | Output location and overwrite protection |
+| `internal/paths` | Output location, part names and overwrite protection |
+| `internal/split` | Cutting the stream into numbered parts |
 
 Only `internal/pw` and `internal/sndfile` use cgo. The C code must also build
 against the oldest library versions in CI: libpipewire 0.3.48 and libsndfile

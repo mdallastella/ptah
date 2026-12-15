@@ -19,8 +19,9 @@ type (
 )
 
 // startMeter redraws one status line on w every 250 ms until the returned
-// function is called, which also clears the line.
-func startMeter(w io.Writer, rec statsSource, capture statusSource, name string) func() {
+// function is called, which also clears the line. name gives the file being
+// written; mu serializes the meter with other writers of w.
+func startMeter(w io.Writer, mu *sync.Mutex, rec statsSource, capture statusSource, name func() string) func() {
 	done := make(chan struct{})
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -31,10 +32,15 @@ func startMeter(w io.Writer, rec statsSource, capture statusSource, name string)
 		for {
 			select {
 			case <-done:
+				mu.Lock()
 				fmt.Fprint(w, "\r\033[K")
+				mu.Unlock()
 				return
 			case <-t.C:
-				fmt.Fprint(w, "\r\033[K"+meterLine(rec.Stats(), capture.Status(), name))
+				line := meterLine(rec.Stats(), capture.Status(), name())
+				mu.Lock()
+				fmt.Fprint(w, "\r\033[K"+line)
+				mu.Unlock()
 			}
 		}
 	}()
